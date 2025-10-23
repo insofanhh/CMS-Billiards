@@ -1,0 +1,55 @@
+<?php
+
+namespace App\Filament\Resources\Orders\Tables;
+
+use Filament\Actions\BulkActionGroup;
+use Filament\Actions\DeleteBulkAction;
+use Filament\Actions\EditAction;
+use Filament\Tables\Table;
+
+class OrdersTable
+{
+    public static function configure(Table $table): Table
+    {
+        return $table
+            ->columns([
+                TextColumn::make('order_code')
+                    ->label('Mã đơn hàng')
+                    ->searchable()
+                    ->sortable(),
+                
+                TextColumn::make('table.name')
+                    ->label('Bàn')
+                    ->searchable()
+                    ->sortable(),
+                
+                TextColumn::make('priceRate.tableType.name')
+                    ->label('Loại bàn')
+                    ->searchable()
+                    ->sortable(),
+                
+                TextColumn::make('total_play_time_minutes')
+                    ->label('Thời gian chơi')
+                    ->searchable()
+                    ->sortable(),
+                
+                TextColumn::make('total_before_discount')
+                    ->label('Tổng trước giảm giá')
+                    ->searchable()
+                    ->sortable(),
+                
+            ])
+            ->filters([
+                //
+            ])
+            ->recordActions([
+                EditAction::make(),
+            ])
+            ->toolbarActions([
+                BulkActionGroup::make([
+                    DeleteBulkAction::make(),
+                ]),
+            ])
+            ->defaultSort('created_at', 'desc');
+    }
+}

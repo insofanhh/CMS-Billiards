@@ -1,0 +1,69 @@
+<?php
+
+namespace App\Observers;
+
+use App\Models\Order;
+use App\Models\TableStatus;
+use App\Models\OrderStatus;
+
+class OrderObserver
+{
+    /**
+     * Handle the Order "created" event.
+     */
+    public function created(Order $order): void
+    {
+        $this->syncTableStatus($order);
+    }
+
+    /**
+     * Handle the Order "updated" event.
+     */
+    public function updated(Order $order): void
+    {
+        // Sync khi order_status_id hoặc status thay đổi
+        if ($order->wasChanged('order_status_id') || $order->wasChanged('status')) {
+            $this->syncTableStatus($order);
+        }
+    }
+
+    /**
+     * Handle the Order "deleted" event.
+     */
+    public function deleted(Order $order): void
+    {
+        // Khi xóa đơn hàng, đặt bàn về trạng thái trống
+        if ($order->table_id) {
+            $availableStatus = TableStatus::where('name', 'Trống')->first();
+            if ($availableStatus) {
+                $order->table->update(['status_id' => $availableStatus->id]);
+            }
+        }
+    }
+
+    /**
+     * Đồng bộ trạng thái bàn dựa trên trạng thái đơn hàng
+     */
+    private function syncTableStatus(Order $order): void
+    {
+        if (!$order->table_id || !$order->orderStatus) {
+            return;
+        }
+
+        $tableStatusName = match($order->orderStatus->name) {
+            'Chờ xử lý' => 'Trống', // Đơn mới tạo, bàn vẫn trống
+            'Đã xác nhận' => 'Trống', // Đã xác nhận nhưng chưa bắt đầu chơi
+            'Đang chơi' => 'Đang sử dụng', // Đang chơi
+            'Hoàn thành' => 'Trống', // Hoàn thành, bàn trống
+            'Đã hủy' => 'Trống', // Hủy đơn, bàn trống
+            default => null
+        };
+
+        if ($tableStatusName) {
+            $tableStatus = TableStatus::where('name', $tableStatusName)->first();
+            if ($tableStatus) {
+                $order->table->update(['status_id' => $tableStatus->id]);
+            }
+        }
+    }
+}
