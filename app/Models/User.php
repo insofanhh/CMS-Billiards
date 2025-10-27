@@ -25,7 +25,6 @@ class User extends Authenticatable
         'phone',
         'password',
         'role',
-        'is_active',
     ];
 
     /**
@@ -46,9 +45,7 @@ class User extends Authenticatable
     protected function casts(): array
     {
         return [
-            'email_verified_at' => 'datetime',
             'password' => 'hashed',
-            'is_active' => 'boolean',
         ];
     }
 
@@ -65,5 +62,16 @@ class User extends Authenticatable
     public function reviews(): HasMany
     {
         return $this->hasMany(Review::class);
+    }
+
+    public function isGuest(): bool
+    {
+        return $this->hasRole('guest');
+    }
+
+    public static function generateGuestEmail(): string
+    {
+        $randomString = \Illuminate\Support\Str::random(8);
+        return "guest_{$randomString}@system.local";
     }
 }

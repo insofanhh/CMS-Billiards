@@ -19,6 +19,6 @@ class TableType extends Model
 
     public function tablesBilliards(): HasMany
     {
-        return $this->hasMany(TablesBilliard::class, 'type_id');
+        return $this->hasMany(TablesBilliard::class, 'table_type_id');
     }
 }

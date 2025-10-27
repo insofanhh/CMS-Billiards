@@ -3,6 +3,9 @@
 namespace App\Providers;
 
 use Illuminate\Support\ServiceProvider;
+use Illuminate\Support\Facades\Gate;
+use App\Models\User;
+use App\Policies\UserPolicy;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -21,5 +24,8 @@ class AppServiceProvider extends ServiceProvider
     {
         // Đăng ký Observer
         \App\Models\Order::observe(\App\Observers\OrderObserver::class);
+
+        // Đăng ký Policy
+        Gate::policy(User::class, UserPolicy::class);
     }
 }

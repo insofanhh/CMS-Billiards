@@ -5,6 +5,7 @@ namespace App\Filament\Resources\TablesBilliards\Schemas;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
+use Filament\Forms\Components\ViewField;
 use Filament\Schemas\Schema;
 use App\Models\TableStatus;
 use App\Models\TableType;
@@ -39,9 +40,10 @@ class TablesBilliardForm
                     ->minValue(1)
                     ->maxValue(20),
                 
-                TextInput::make('qr_code')
+                ViewField::make('qr_code_display')
                     ->label('Mã QR')
-                    ->maxLength(255),
+                    ->view('filament.forms.qr-code-display')
+                    ->visible(fn ($record) => $record !== null),
                 
                 Select::make('status_id')
                     ->label('Trạng thái')

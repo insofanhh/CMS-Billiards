@@ -1,0 +1,173 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use Illuminate\Http\Request;
+use App\Models\TablesBilliard;
+use App\Models\Order;
+use App\Models\PriceRate;
+use App\Models\OrderStatus;
+use App\Models\Service;
+use App\Models\User;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Notification;
+use App\Notifications\NewOrderNotification;
+
+class OrderController extends Controller
+{
+    public function showTableOrder($tableCode)
+    {
+        $table = TablesBilliard::where('code', $tableCode)->firstOrFail();
+        
+        // Kiểm tra bàn có đang được sử dụng không
+        $activeOrder = $table->orders()
+            ->whereIn('status', ['pending', 'active', 'in_progress'])
+            ->first();
+        
+        if ($activeOrder) {
+            return view('order.table-in-use', compact('table', 'activeOrder'));
+        }
+        
+        $priceRates = PriceRate::all();
+        $services = Service::where('active', true)->get();
+        
+        return view('order.create', compact('table', 'priceRates', 'services'));
+    }
+    
+    public function createOrder(Request $request, $tableCode)
+    {
+        $request->validate([
+            'customer_name' => 'required|string|max:255',
+            'customer_phone' => 'required|string|max:20',
+            'price_rate_id' => 'required|exists:price_rates,id',
+            'services' => 'array',
+            'services.*.id' => 'exists:services,id',
+            'services.*.quantity' => 'integer|min:1',
+        ]);
+        
+        $table = TablesBilliard::where('code', $tableCode)->firstOrFail();
+        
+        // Kiểm tra lại bàn có trống không
+        $activeOrder = $table->orders()
+            ->whereIn('status', ['pending', 'active', 'in_progress'])
+            ->first();
+            
+        if ($activeOrder) {
+            return redirect()->back()->with('error', 'Bàn này đang được sử dụng!');
+        }
+        
+        DB::beginTransaction();
+        try {
+            // Tạo đơn hàng
+            $order = Order::create([
+                'table_id' => $table->id,
+                'price_rate_id' => $request->price_rate_id,
+                'status' => 'pending',
+                'order_status_id' => OrderStatus::where('name', 'Chờ xác nhận')->first()?->id,
+                'notes' => "Khách hàng: {$request->customer_name}, SĐT: {$request->customer_phone}",
+            ]);
+            
+            // Thêm dịch vụ nếu có
+            if ($request->services) {
+                foreach ($request->services as $serviceData) {
+                    if (isset($serviceData['quantity']) && $serviceData['quantity'] > 0) {
+                        $service = Service::find($serviceData['id']);
+                        $order->orderItems()->create([
+                            'service_id' => $service->id,
+                            'qty' => $serviceData['quantity'],
+                            'unit_price' => $service->price,
+                            'total_price' => $service->price * $serviceData['quantity'],
+                        ]);
+                    }
+                }
+            }
+            
+            DB::commit();
+            
+            // Gửi thông báo cho admin
+            $this->notifyAdmins($order);
+            
+            return view('order.success', compact('order', 'table'));
+            
+        } catch (\Exception $e) {
+            DB::rollback();
+            return redirect()->back()->with('error', 'Có lỗi xảy ra: ' . $e->getMessage());
+        }
+    }
+    
+    public function startPlaying(Order $order)
+    {
+        if ($order->status !== 'active') {
+            return response()->json(['error' => 'Đơn hàng chưa được xác nhận'], 400);
+        }
+        
+        $order->startPlaying();
+        
+        return response()->json(['success' => true, 'message' => 'Đã bắt đầu tính giờ chơi']);
+    }
+    
+    public function finishPlaying(Order $order)
+    {
+        if ($order->status !== 'in_progress') {
+            return response()->json(['error' => 'Đơn hàng không trong trạng thái chơi'], 400);
+        }
+        
+        $order->finishPlaying();
+        
+        return response()->json([
+            'success' => true, 
+            'message' => 'Đã kết thúc chơi',
+            'total_amount' => $order->total_paid
+        ]);
+    }
+    
+    public function regenerateQR(TablesBilliard $table)
+    {
+        try {
+            $table->qr_code = $table->generateQRCode();
+            $table->save();
+            
+            return response()->json([
+                'success' => true,
+                'message' => 'Đã tạo lại mã QR thành công'
+            ]);
+        } catch (\Exception $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Có lỗi xảy ra: ' . $e->getMessage()
+            ], 500);
+        }
+    }
+    
+    private function notifyAdmins(Order $order)
+    {
+        try {
+            // Lấy tất cả admin users (có thể tùy chỉnh logic này)
+            $admins = User::whereHas('roles', function($query) {
+                $query->where('name', 'super_admin')
+                      ->orWhere('name', 'admin');
+            })->get();
+            
+            // Nếu không có admin với role, lấy user đầu tiên làm fallback
+            if ($admins->isEmpty()) {
+                $admins = User::take(1)->get();
+            }
+            
+            // Gửi thông báo database cho từng admin
+            foreach ($admins as $admin) {
+                $admin->notify(new NewOrderNotification($order));
+            }
+            
+            // Gửi thông báo Filament realtime (nếu có admin đang online)
+            if ($admins->isNotEmpty()) {
+                NewOrderNotification::sendFilamentNotification($order);
+            }
+            
+        } catch (\Exception $e) {
+            // Log lỗi nhưng không làm gián đoạn flow chính
+            Log::error('Lỗi gửi thông báo admin: ' . $e->getMessage());
+        }
+    }
+}

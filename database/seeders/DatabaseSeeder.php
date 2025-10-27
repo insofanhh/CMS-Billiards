@@ -23,7 +23,6 @@ class DatabaseSeeder extends Seeder
             [
                 'name' => 'Admin',
                 'password' => Hash::make('12345678'),
-                'is_active' => 1,
             ]
         );
 
@@ -34,6 +33,7 @@ class DatabaseSeeder extends Seeder
         }
 
         $superAdminRole = Role::firstOrCreate(['name' => 'super_admin']);
+        $guestRole = Role::firstOrCreate(['name' => 'guest']);
 
         if (!$admin->hasRole('super_admin')) {
             $admin->assignRole($superAdminRole);
