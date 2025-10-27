@@ -24,6 +24,16 @@ class DiscountCodeResource extends Resource
 
     protected static string | UnitEnum | null $navigationGroup = 'Others';
 
+    public static function getNavigationLabel(): string
+    {
+        return 'Mã giảm giá';
+    }
+
+    public static function getNavigationGroupLabel(): string
+    {
+        return 'Khác';
+    }
+
     public static function form(Schema $schema): Schema
     {
         return DiscountCodeForm::configure($schema);

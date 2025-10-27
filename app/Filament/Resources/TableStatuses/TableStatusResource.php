@@ -24,6 +24,16 @@ class TableStatusResource extends Resource
 
     protected static string | UnitEnum | null $navigationGroup = 'Settings';
 
+    public static function getNavigationLabel(): string
+    {
+        return 'Trạng thái bàn';
+    }
+
+    public static function getNavigationGroupLabel(): string
+    {
+        return 'Cài đặt';
+    }
+
     public static function form(Schema $schema): Schema
     {
         return TableStatusForm::configure($schema);

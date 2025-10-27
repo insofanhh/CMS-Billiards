@@ -24,6 +24,16 @@ class PriceRateResource extends Resource
 
     protected static string | UnitEnum | null $navigationGroup = 'Settings';
 
+    public static function getNavigationLabel(): string
+    {
+        return 'Bảng giá';
+    }
+
+    public static function getNavigationGroupLabel(): string
+    {
+        return 'Cài đặt';
+    }
+
     public static function form(Schema $schema): Schema
     {
         return PriceRateForm::configure($schema);
