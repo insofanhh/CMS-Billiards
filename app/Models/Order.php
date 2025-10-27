@@ -24,6 +24,7 @@ class Order extends Model
         'total_discount',
         'total_paid',
         'notes',
+        'order_code',
     ];
 
     protected $casts = [

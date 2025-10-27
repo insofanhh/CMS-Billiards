@@ -6,6 +6,7 @@ use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
 use Filament\Actions\DeleteAction;
+use Filament\Actions\Action;
 use Filament\Tables\Table;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Columns\BadgeColumn;
@@ -39,12 +40,14 @@ class TablesBilliardsTable
                     ->sortable()
                     ->alignCenter(),
                 
-                TextColumn::make('qr_code')
-                    ->label('Mã QR')
-                    ->limit(20)
-                    ->tooltip(function (TextColumn $column): ?string {
-                        $state = $column->getState();
-                        return strlen($state) > 20 ? $state : null;
+                TextColumn::make('qr_status')
+                    ->label('QR Code')
+                    ->state(function ($record) {
+                        return $record->qr_code ? 'Có QR' : 'Chưa có QR';
+                    })
+                    ->badge()
+                    ->color(function ($record) {
+                        return $record->qr_code ? 'success' : 'warning';
                     }),
                 
                 BadgeColumn::make('status.name')
@@ -93,6 +96,14 @@ class TablesBilliardsTable
                     ->preload(),
             ])
             ->recordActions([
+                Action::make('view_qr')
+                    ->label('Xem QR')
+                    ->icon('heroicon-o-qr-code')
+                    ->color('info')
+                    ->visible(fn ($record) => $record->qr_code !== null)
+                    ->modalHeading(fn ($record) => 'Mã QR - ' . $record->name)
+                    ->modalContent(fn ($record) => view('filament.modals.qr-code-modal', ['table' => $record]))
+                    ->modalActions([]),
                 EditAction::make(),
                 DeleteAction::make(),
             ])

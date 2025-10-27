@@ -5,6 +5,7 @@ namespace App\Observers;
 use App\Models\Order;
 use App\Models\TableStatus;
 use App\Models\OrderStatus;
+use App\Events\OrderStatusChanged;
 
 class OrderObserver
 {
@@ -24,6 +25,9 @@ class OrderObserver
         // Sync khi order_status_id hoặc status thay đổi
         if ($order->wasChanged('order_status_id') || $order->wasChanged('status')) {
             $this->syncTableStatus($order);
+            
+            // Broadcast event khi trạng thái thay đổi
+            broadcast(new OrderStatusChanged($order))->toOthers();
         }
     }
 
