@@ -22,6 +22,11 @@ class TransactionResource extends Resource
 
     protected static ?string $recordTitleAttribute = 'reference';
 
+    public static function getNavigationLabel(): string
+    {
+        return 'Giao dịch';
+    }
+
     public static function form(Schema $schema): Schema
     {
         return TransactionForm::configure($schema);

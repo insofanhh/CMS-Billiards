@@ -22,6 +22,11 @@ class TablesBilliardResource extends Resource
 
     protected static ?string $recordTitleAttribute = 'name';
 
+    public static function getNavigationLabel(): string
+    {
+        return 'Bàn bi-a';
+    }
+
     public static function form(Schema $schema): Schema
     {
         return TablesBilliardForm::configure($schema);
