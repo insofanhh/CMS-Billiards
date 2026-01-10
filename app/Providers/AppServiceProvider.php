@@ -27,5 +27,9 @@ class AppServiceProvider extends ServiceProvider
 
         // Đăng ký Policy
         Gate::policy(User::class, UserPolicy::class);
+
+        if ($this->app->environment('production')) {
+            URL::forceScheme('https');
+        }
     }
 }
