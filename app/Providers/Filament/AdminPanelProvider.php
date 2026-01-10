@@ -53,7 +53,7 @@ class AdminPanelProvider extends PanelProvider
                 DisableBladeIconComponents::class,
                 DispatchServingFilamentEvent::class,
             ])
-            ->databaseNotifications()
+            // ->databaseNotifications()
             ->plugins([
                 FilamentShieldPlugin::make(),
             ])
